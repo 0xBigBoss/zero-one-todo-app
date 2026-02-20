@@ -1,5 +1,6 @@
 import { number, string, boolean, table } from '@rocicorp/zero'
 import { mutations, serverWhere } from 'on-zero'
+import { parseModelId, parseTodoTitle } from '../modelValidation'
 
 export const schema = table('todo')
   .columns({
@@ -10,29 +11,32 @@ export const schema = table('todo')
   })
   .primaryKey('id')
 
-export const permissions = serverWhere('todo', () => {
-  // toy app: no auth, allow everything
-  return true
-})
+export const permissions = serverWhere('todo', (_eb, auth) => Boolean(auth?.id))
 
 export const mutate = mutations(schema, permissions, {
   async add(ctx, props: { id: string; title: string }) {
+    const id = parseModelId(props.id)
+    const title = parseTodoTitle(props.title)
+
     await ctx.tx.mutate.todo.insert({
-      id: props.id,
-      title: props.title,
+      id,
+      title,
       completed: false,
       createdAt: Date.now(),
     })
   },
 
   async toggle(ctx, props: { id: string; completed: boolean }) {
+    const id = parseModelId(props.id)
+
     await ctx.tx.mutate.todo.update({
-      id: props.id,
+      id,
       completed: props.completed,
     })
   },
 
   async remove(ctx, props: { id: string }) {
-    await ctx.tx.mutate.todo.delete({ id: props.id })
+    const id = parseModelId(props.id)
+    await ctx.tx.mutate.todo.delete({ id })
   },
 })

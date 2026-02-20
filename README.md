@@ -31,20 +31,23 @@ Browser (SPA)
 # 1. Install
 bun install
 
-# 2. Trust native build scripts (required for zero-cache SQLite bindings)
+# 2. Configure environment
+cp .env.example .env
+
+# 3. Trust native build scripts (required for zero-cache SQLite bindings)
 bun pm trust @rocicorp/zero-sqlite3 @swc/core
 
-# 3. Start Postgres
+# 4. Start Postgres
 npm run db:up
 npm run db:seed
 
-# 4. Start zero-cache (in a separate terminal)
-NODE_ENV=development npm run zero-cache
+# 5. Start zero-cache (in a separate terminal)
+npm run zero-cache
 
-# 5. Start dev server (in a separate terminal)
+# 6. Start dev server (in a separate terminal)
 npm run dev
 
-# 6. Open browser
+# 7. Open browser
 open http://localhost:8081
 ```
 
@@ -54,6 +57,16 @@ open http://localhost:8081
 # Stop zero-cache and dev server (Ctrl+C in their terminals)
 npm run db:down
 ```
+
+## Public Toy Mode Notes (Intentional)
+
+This app is intentionally open to the public, but still follows Zero's server trust boundary:
+
+- Any browser can request a session from `/api/session`.
+- Server routes (`/api/zero/push`, `/api/zero/pull`) require a signed session token.
+- Mutations derive identity from server `authData` (`ctx.authData`), not client-provided `userId`.
+
+This keeps the toy app open while preventing trivial identity spoofing and unauthenticated write access to Zero endpoints.
 
 ## Project Structure
 
@@ -109,7 +122,7 @@ export const schema = table('todo')
   })
   .primaryKey('id')
 
-export const permissions = serverWhere('todo', () => true)  // open access
+export const permissions = serverWhere('todo', (_eb, auth) => Boolean(auth?.id))
 
 export const mutate = mutations(schema, permissions, {
   // custom mutations alongside auto-generated CRUD (insert/update/delete/upsert)
@@ -163,13 +176,9 @@ const zeroServer = createZeroServer({ schema, models, database: DATABASE_URL, qu
 
 ## Gotchas & Lessons Learned
 
-### 1. zero-cache requires `NODE_ENV=development` or `--admin-password`
+### 1. zero-cache in production mode requires admin password
 
-In production mode, zero-cache refuses to start without `--admin-password`. For local dev:
-
-```bash
-NODE_ENV=development npx zero-cache --upstream-db "..."
-```
+This app now defaults to secure settings (`NODE_ENV=production` in Docker), so set `ZERO_ADMIN_PASSWORD` in `.env`.
 
 ### 2. on-zero mutations require a server-side endpoint
 
@@ -296,17 +305,33 @@ It also accepts `validateQuery` and `validateMutation` hooks for request-level a
 
 Auth in on-zero requires consistent `authData` across three integration points:
 
-1. **`ProvideZero`** (client) — passed as a prop, used for optimistic permission checks
-2. **`push+api.ts`** (server) — passed to `handleMutationRequest`, used for server-side permission enforcement
-3. **`pull+api.ts`** (server) — passed to `handleQueryRequest`, used for query-level permission filtering via `serverWhere`
+1. **`ProvideZero`** (client) — sends `auth` token and `authData` for client context
+2. **`push+api.ts`** (server) — verifies token and passes `authData` to `handleMutationRequest`
+3. **`pull+api.ts`** (server) — verifies token and passes `authData` to `handleQueryRequest`
 
-In this toy app all three pass `{ id: 'anonymous' }`. In a real app, extract auth from the request (JWT, session cookie) and pass it consistently. The `on-zero` Config type augmentation (`src/zero/types.ts`) ensures type safety across all three.
+In this app, `/api/session` issues a signed anonymous session token so anyone can join, but requests are still authenticated at the server boundary. In a production app, replace session issuance with real login/session identity. The `on-zero` Config type augmentation (`src/zero/types.ts`) keeps all three locations type-safe.
 
-### 13. on-zero's client recreates Zero on auth change
+### 13. Zero auth rules this repo follows
+
+Based on Zero docs:
+
+- Do not trust mutator args for identity/credentials.
+- Derive identity from server auth context.
+- Return `401/403` for unauthorized mutate/query requests.
+- Treat `userID` as a client partition key, not an auth boundary.
+
+If switching to cookie-only auth (instead of `Authorization: Bearer`), configure zero-cache cookie forwarding (`ZERO_QUERY_FORWARD_COOKIES`, `ZERO_MUTATE_FORWARD_COOKIES`) and use secure/same-site cookie settings.
+
+References:
+- https://zero.rocicorp.dev/docs/auth
+- https://zero.rocicorp.dev/docs/mutators
+- https://zero.rocicorp.dev/docs/zero-cache-config
+
+### 14. on-zero's client recreates Zero on auth change
 
 When `authData` changes on `ProvideZero`, on-zero recreates the mutators via `useMemo` keyed on `authData`, which causes `ZeroProvider` to create a fresh Zero instance. This means auth changes trigger a full re-sync from zero-cache. This is intentional — permissions may differ per user, so the local store needs to be rebuilt.
 
-### 14. `ONE_BUILD_WORKERS=0` required for Docker/bun builds
+### 15. `ONE_BUILD_WORKERS=0` required for Docker/bun builds
 
 `one build` uses Node's `worker_threads` for parallel static route building. Bun's `worker_threads` implementation is incomplete — the worker pool crashes during the build with errors like `TypeError: (intermediate value).on is not a function`.
 
@@ -346,7 +371,7 @@ After starting all three processes, verify the stack is working:
 
 ```bash
 # Check Postgres
-psql postgresql://postgres:password@localhost:5432/todo -c "SELECT count(*) FROM todo"
+psql "$DATABASE_URL" -c "SELECT count(*) FROM todo"
 
 # Check zero-cache is syncing (should return JSON)
 curl -s http://localhost:4848/ | head -1
@@ -359,9 +384,9 @@ curl -s http://localhost:8081/ | head -5
 
 Things worth doing if this grows beyond a toy:
 
-- **Environment variables** — `DATABASE_URL`, `ZERO_CACHE_URL`, and `PORT` are hardcoded across `src/zero/server.ts`, `app/_layout.tsx`, and `package.json`. Extract to `.env` or a shared config module.
-- **Error handling in API routes** — the push/pull endpoints don't catch errors. A thrown exception results in `SSR handler didn't send a response`. Wrap in try/catch and return proper HTTP error responses.
-- **Auth** — replace the hardcoded `{ id: 'anonymous' }` with real auth. on-zero supports `validateQuery`/`validateMutation` hooks on the server and `serverWhere` permissions per model.
+- **Error handling in API routes** — the push/pull endpoints can still be wrapped with structured JSON errors for cleaner client diagnostics.
+- **Account auth** — current auth is signed anonymous sessions. Add real login if identity needs to be persistent across devices.
+- **Operational cleanup** — add background retention cleanup for activity/presence rows if running this long-term.
 - **Optimistic UI feedback** — `useQuery` returns `[data, status]` where `status` includes connection state. Use it to show loading/offline indicators.
 - **`generate:watch` in dev** — run `npm run generate:watch` alongside the dev server so model/query changes auto-generate glue code.
 

@@ -1,6 +1,7 @@
 import { Slot, usePathname } from 'one'
 import { Platform } from 'react-native'
 import { ProvideZero } from '~/src/zero/client'
+import { useSession } from '~/src/lib/session'
 import ConnectionStatus from './components/ConnectionStatus'
 import OnlineCount from './components/OnlineCount'
 import PresenceTracker from './components/PresenceTracker'
@@ -21,8 +22,21 @@ const getCacheURL = () => {
 const NAV_ITEMS = [
   { href: '/', label: 'Todos' },
   { href: '/beats', label: 'Beats' },
+  { href: '/canvas', label: 'Canvas' },
   { href: '/stats', label: 'Stats' },
 ] as const
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "img-src 'self' data:",
+  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "connect-src 'self' ws: wss: http://localhost:4848 http://127.0.0.1:4848",
+].join('; ')
 
 function Nav() {
   const pathname = usePathname()
@@ -57,18 +71,22 @@ function Nav() {
 }
 
 export default function Layout() {
-  const content = (
+  const session = useSession()
+
+  const content = session ? (
     <ProvideZero
       cacheURL={getCacheURL()}
-      userID="anonymous"
-      auth=""
-      authData={{ id: 'anonymous' }}
+      userID={session.userId}
+      auth={session.token}
+      authData={{ id: session.userId, displayName: session.displayName }}
     >
       <Nav />
       <PresenceTracker />
       <Slot />
       <ActivityPanel />
     </ProvideZero>
+  ) : (
+    <div style={styles.loading}>connecting...</div>
   )
 
   if (Platform.OS === 'web') {
@@ -80,16 +98,21 @@ export default function Layout() {
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=5"
           />
+          <meta httpEquiv="Content-Security-Policy" content={CONTENT_SECURITY_POLICY} />
           <title>bop</title>
-          <style
-            dangerouslySetInnerHTML={{
-              __html: `
-              * { box-sizing: border-box; margin: 0; padding: 0; }
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; }
-              a { text-decoration: none; }
-            `,
-            }}
-          />
+          <style>{`
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; }
+            a { text-decoration: none; }
+
+            @media (max-width: 640px) {
+              nav { padding: 0 8px !important; }
+              nav a { padding: 6px 10px !important; font-size: 13px !important; }
+            }
+            @media (max-width: 480px) {
+              nav a { padding: 6px 8px !important; font-size: 12px !important; }
+            }
+          `}</style>
         </head>
         <body>{content}</body>
       </html>
@@ -128,5 +151,12 @@ const styles: Record<string, React.CSSProperties> = {
   navLinkActive: {
     color: '#fff',
     backgroundColor: '#2a2a4a',
+  },
+  loading: {
+    maxWidth: 900,
+    margin: '0 auto',
+    color: '#888',
+    fontSize: 14,
+    padding: '24px 20px',
   },
 }

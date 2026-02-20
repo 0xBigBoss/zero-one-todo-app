@@ -1,5 +1,10 @@
 import { number, string, table } from '@rocicorp/zero'
 import { mutations, serverWhere } from 'on-zero'
+import {
+  parseActivityAction,
+  parseDisplayName,
+  parseModelId,
+} from '../modelValidation'
 
 export const schema = table('activity')
   .columns({
@@ -11,23 +16,25 @@ export const schema = table('activity')
   })
   .primaryKey('id')
 
-export const permissions = serverWhere('activity', () => true)
+export const permissions = serverWhere('activity', (_eb, auth) =>
+  Boolean(auth?.id),
+)
 
 export const mutate = mutations(schema, permissions, {
-  async log(
-    ctx,
-    props: {
-      id: string
-      userId: string
-      displayName: string
-      action: string
-    },
-  ) {
+  async log(ctx, props: { id: string; action: string }) {
+    if (!ctx.authData?.id) {
+      throw new Error('Authenticated user required for activity.log')
+    }
+
+    const id = parseModelId(props.id)
+    const action = parseActivityAction(props.action)
+    const displayName = parseDisplayName(ctx.authData.displayName ?? 'Anonymous')
+
     await ctx.tx.mutate.activity.insert({
-      id: props.id,
-      userId: props.userId,
-      displayName: props.displayName,
-      action: props.action,
+      id,
+      userId: ctx.authData.id,
+      displayName,
+      action,
       createdAt: Date.now(),
     })
   },

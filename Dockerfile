@@ -9,6 +9,7 @@ COPY . .
 FROM deps AS app
 ENV ONE_BUILD_WORKERS=0
 RUN bunx one build
+USER bun
 EXPOSE 8081
 
 # Stage 3: zero-cache — needs node for better-sqlite3
@@ -16,4 +17,5 @@ FROM node:22-slim AS zero-cache
 WORKDIR /app
 COPY --from=deps /app .
 RUN npm rebuild @rocicorp/zero-sqlite3
+USER node
 EXPOSE 4848

@@ -5,3 +5,5 @@ dist
 .git
 zero.db*
 *.tsbuildinfo
+.env
+.env.*

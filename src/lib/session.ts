@@ -1,47 +1,63 @@
-const ADJECTIVES = [
-  'Swift', 'Brave', 'Calm', 'Bold', 'Keen',
-  'Warm', 'Cool', 'Wise', 'Kind', 'Wild',
-  'Shy', 'Sly', 'Zany', 'Cozy', 'Fuzzy',
-  'Dizzy', 'Hazy', 'Jolly', 'Lucky', 'Witty',
-  'Noble', 'Quiet', 'Vivid', 'Rapid', 'Merry',
-] as const
+import { useEffect, useState } from 'react'
+import * as v from 'valibot'
 
-const ANIMALS = [
-  'Panda', 'Fox', 'Bear', 'Wolf', 'Owl',
-  'Hawk', 'Deer', 'Lynx', 'Seal', 'Crow',
-  'Swan', 'Dove', 'Frog', 'Moth', 'Crab',
-  'Hare', 'Mole', 'Wren', 'Lark', 'Newt',
-  'Otter', 'Finch', 'Koala', 'Sloth', 'Raven',
-] as const
+const SessionSchema = v.object({
+  userId: v.pipe(v.string(), v.uuid()),
+  displayName: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(40)),
+  token: v.pipe(v.string(), v.minLength(16), v.maxLength(2048)),
+})
 
-function pick<T>(arr: readonly T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)]
-}
+export type Session = v.InferOutput<typeof SessionSchema>
 
-function generateName(): string {
-  return `${pick(ADJECTIVES)} ${pick(ANIMALS)}`
-}
+let cachedSession: Session | null = null
+let pendingSession: Promise<Session> | null = null
 
-export type Session = { userId: string; displayName: string }
-
-const SESSION_KEY = 'bop-session'
-
-let cached: Session | null = null
-
-export function getSession(): Session {
-  if (cached) return cached
-  if (typeof window === 'undefined') return { userId: '', displayName: '' }
-
-  const stored = localStorage.getItem(SESSION_KEY)
-  if (stored) {
-    cached = JSON.parse(stored) as Session
-    return cached
+async function fetchSession(): Promise<Session> {
+  const response = await fetch('/api/session', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  })
+  if (!response.ok) {
+    throw new Error(`session returned ${response.status}`)
   }
 
-  cached = {
-    userId: crypto.randomUUID(),
-    displayName: generateName(),
+  const payload = await response.json()
+  return v.parse(SessionSchema, payload)
+}
+
+export async function loadSession(): Promise<Session> {
+  if (cachedSession) return cachedSession
+  if (!pendingSession) {
+    pendingSession = fetchSession().then((session) => {
+      cachedSession = session
+      pendingSession = null
+      return session
+    }).catch((error) => {
+      pendingSession = null
+      throw error
+    })
   }
-  localStorage.setItem(SESSION_KEY, JSON.stringify(cached))
-  return cached
+  return pendingSession
+}
+
+export function useSession(): Session | null {
+  const [session, setSession] = useState<Session | null>(cachedSession)
+
+  useEffect(() => {
+    let active = true
+
+    loadSession()
+      .then((next) => {
+        if (active) setSession(next)
+      })
+      .catch((error) => {
+        console.error('Failed to load session:', error)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return session
 }

@@ -1,14 +1,16 @@
-import { useEffect, useRef, useMemo } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery } from '~/src/zero/client'
 import { onlineUsers } from '~/src/data/queries/presence'
 import { recentActivity } from '~/src/data/queries/activity'
-import { getSession } from '~/src/lib/session'
+import { useSession } from '~/src/lib/session'
+import { useIsMobile } from '~/src/lib/useIsMobile'
 
 const STALE_THRESHOLD = 30_000
 
 const PAGE_LABELS: Record<string, string> = {
   '/': 'Todos',
   '/beats': 'Beats',
+  '/canvas': 'Canvas',
   '/stats': 'Stats',
 }
 
@@ -24,7 +26,8 @@ export default function ActivityPanel() {
   const [allPresence] = useQuery(onlineUsers)
   const [activities] = useQuery(recentActivity)
   const feedRef = useRef<HTMLDivElement>(null)
-  const session = useMemo(() => getSession(), [])
+  const session = useSession()
+  const isMobile = useIsMobile()
 
   const online = allPresence.filter(
     (p) => Date.now() - p.lastSeen < STALE_THRESHOLD,
@@ -41,9 +44,16 @@ export default function ActivityPanel() {
 
   return (
     <div style={styles.panel}>
-      <div style={styles.inner}>
+      <div style={{
+        ...styles.inner,
+        flexDirection: isMobile ? 'column' : 'row',
+        minHeight: isMobile ? 120 : 180,
+      }}>
         {/* Online users */}
-        <div style={styles.presenceSection}>
+        <div style={{
+          ...styles.presenceSection,
+          width: isMobile ? '100%' : 200,
+        }}>
           <div style={styles.sectionHeader}>
             {online.length} online
           </div>
@@ -54,12 +64,12 @@ export default function ActivityPanel() {
                   style={{
                     ...styles.userDot,
                     backgroundColor:
-                      p.id === session.userId ? '#2ecc71' : '#3498db',
+                      p.id === session?.userId ? '#2ecc71' : '#3498db',
                   }}
                 />
                 <span style={styles.userName}>
                   {p.displayName}
-                  {p.id === session.userId ? ' (you)' : ''}
+                  {p.id === session?.userId ? ' (you)' : ''}
                 </span>
                 <span style={styles.userPage}>
                   {PAGE_LABELS[p.currentPage] ?? p.currentPage}

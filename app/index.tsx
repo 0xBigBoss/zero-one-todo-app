@@ -1,18 +1,18 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useQuery, zero } from '~/src/zero/client'
 import { allTodos } from '~/src/data/queries/todo'
-import { getSession } from '~/src/lib/session'
+import { useSession } from '~/src/lib/session'
 
 export default function TodoApp() {
   const [newTitle, setNewTitle] = useState('')
   const [todos] = useQuery(allTodos)
-  const session = useMemo(() => getSession(), [])
+  const session = useSession()
 
   const logAction = (action: string) => {
+    if (!session?.userId) return
+
     zero.mutate.activity.log({
       id: crypto.randomUUID(),
-      userId: session.userId,
-      displayName: session.displayName,
       action,
     })
   }
@@ -107,7 +107,7 @@ const styles: Record<string, React.CSSProperties> = {
   container: {
     maxWidth: 500,
     margin: '40px auto',
-    padding: 20,
+    padding: '20px 12px',
   },
   title: {
     fontSize: 32,

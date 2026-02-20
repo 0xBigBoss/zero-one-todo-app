@@ -10,10 +10,10 @@
     "postinstall": "one patch || true",
     "generate": "on-zero generate src/data",
     "generate:watch": "on-zero generate src/data --watch",
-    "db:up": "docker run -d --name todo-postgres -e POSTGRES_PASSWORD=password -e POSTGRES_DB=todo -p 5432:5432 postgres:16-alpine -c wal_level=logical",
+    "db:up": "docker run -d --name todo-postgres -e POSTGRES_USER=${POSTGRES_USER:-postgres} -e POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set_POSTGRES_PASSWORD} -e POSTGRES_DB=${POSTGRES_DB:-todo} -p ${POSTGRES_PORT:-5432}:5432 postgres:16-alpine -c wal_level=logical -c max_slot_wal_keep_size=512MB",
     "db:down": "docker stop todo-postgres && docker rm todo-postgres",
-    "db:seed": "psql postgresql://postgres:password@localhost:5432/todo -f scripts/seed.sql",
-    "zero-cache": "NODE_ENV=development npx zero-cache --upstream-db postgresql://postgres:password@localhost:5432/todo --mutate-url http://localhost:8081/api/zero/push --query-url http://localhost:8081/api/zero/pull --log-level info"
+    "db:seed": "psql ${DATABASE_URL:?set_DATABASE_URL} -f scripts/seed.sql",
+    "zero-cache": "NODE_ENV=${NODE_ENV:-development} npx zero-cache --upstream-db ${DATABASE_URL:?set_DATABASE_URL} --mutate-url ${ZERO_MUTATE_URL:-http://localhost:8081/api/zero/push} --query-url ${ZERO_QUERY_URL:-http://localhost:8081/api/zero/pull} --log-level ${ZERO_LOG_LEVEL:-info}"
   },
   "dependencies": {
     "@rocicorp/zero": "0.25.12",

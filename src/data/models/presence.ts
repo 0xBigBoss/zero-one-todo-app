@@ -1,5 +1,6 @@
 import { number, string, table } from '@rocicorp/zero'
 import { mutations, serverWhere } from 'on-zero'
+import { parseCurrentPage, parseDisplayName } from '../modelValidation'
 
 export const schema = table('presence')
   .columns({
@@ -10,34 +11,48 @@ export const schema = table('presence')
   })
   .primaryKey('id')
 
-export const permissions = serverWhere('presence', () => true)
+export const permissions = serverWhere('presence', (_eb, auth) =>
+  Boolean(auth?.id),
+)
 
 export const mutate = mutations(schema, permissions, {
-  async join(
-    ctx,
-    props: { id: string; displayName: string; currentPage: string },
-  ) {
-    await ctx.tx.mutate.presence.insert({
-      id: props.id,
-      displayName: props.displayName,
-      currentPage: props.currentPage,
+  async join(ctx, props: { currentPage: string }) {
+    if (!ctx.authData?.id) {
+      throw new Error('Authenticated user required for presence.join')
+    }
+
+    const displayName = parseDisplayName(ctx.authData.displayName ?? 'Anonymous')
+    const currentPage = parseCurrentPage(props.currentPage)
+
+    await ctx.tx.mutate.presence.upsert({
+      id: ctx.authData.id,
+      displayName,
+      currentPage,
       lastSeen: Date.now(),
     })
   },
 
-  async heartbeat(
-    ctx,
-    props: { id: string; displayName: string; currentPage: string },
-  ) {
+  async heartbeat(ctx, props: { currentPage: string }) {
+    if (!ctx.authData?.id) {
+      throw new Error('Authenticated user required for presence.heartbeat')
+    }
+
+    const displayName = parseDisplayName(ctx.authData.displayName ?? 'Anonymous')
+    const currentPage = parseCurrentPage(props.currentPage)
+
     await ctx.tx.mutate.presence.update({
-      id: props.id,
-      displayName: props.displayName,
-      currentPage: props.currentPage,
+      id: ctx.authData.id,
+      displayName,
+      currentPage,
       lastSeen: Date.now(),
     })
   },
 
-  async leave(ctx, props: { id: string }) {
-    await ctx.tx.mutate.presence.delete({ id: props.id })
+  async leave(ctx) {
+    if (!ctx.authData?.id) {
+      throw new Error('Authenticated user required for presence.leave')
+    }
+
+    await ctx.tx.mutate.presence.delete({ id: ctx.authData.id })
   },
 })

@@ -12,6 +12,14 @@ const beatCell = {
   allCells: defineQuery(() => Queries.beatCell.allCells()),
 }
 
+const beatState = {
+  globalState: defineQuery(() => Queries.beatState.globalState()),
+}
+
+const pixel = {
+  allPixels: defineQuery(() => Queries.pixel.allPixels()),
+}
+
 const presence = {
   onlineUsers: defineQuery(() => Queries.presence.onlineUsers()),
 }
@@ -23,6 +31,8 @@ const todo = {
 export const queries = defineQueries({
   activity,
   beatCell,
+  beatState,
+  pixel,
   presence,
   todo,
 })

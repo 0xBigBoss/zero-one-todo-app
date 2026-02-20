@@ -10,6 +10,7 @@ declare module 'one' {
         | `/`
         | `/_sitemap`
         | `/beats`
+        | `/canvas`
         | `/components/ActivityPanel`
         | `/components/ConnectionStatus`
         | `/components/OnlineCount`

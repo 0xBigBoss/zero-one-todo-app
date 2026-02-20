@@ -3,5 +3,7 @@
 
 export { schema as activity } from '../models/activity'
 export { schema as beatCell } from '../models/beatCell'
+export { schema as beatState } from '../models/beatState'
+export { schema as pixel } from '../models/pixel'
 export { schema as presence } from '../models/presence'
 export { schema as todo } from '../models/todo'

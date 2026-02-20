@@ -1,10 +1,16 @@
 services:
   postgres:
     image: postgres:16-alpine
-    command: postgres -c wal_level=logical
+    command: >-
+      postgres
+      -c wal_level=logical
+      -c max_wal_size=1GB
+      -c min_wal_size=80MB
+      -c max_slot_wal_keep_size=512MB
     environment:
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: todo
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set_POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB:-todo}"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./scripts/seed.sql:/docker-entrypoint-initdb.d/seed.sql
@@ -25,9 +31,13 @@ services:
       target: app
     command: bunx one serve --host 0.0.0.0 --port 8081
     environment:
-      DATABASE_URL: postgresql://postgres:password@postgres:5432/todo
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?set_POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-todo}"
       ZERO_CACHE_URL: http://zero-cache:4848
-      ZERO_ADMIN_PASSWORD: "${ZERO_ADMIN_PASSWORD:-}"
+      ZERO_ADMIN_PASSWORD: "${ZERO_ADMIN_PASSWORD:?set_ZERO_ADMIN_PASSWORD}"
+      BOP_SESSION_SECRET: "${BOP_SESSION_SECRET:?set_BOP_SESSION_SECRET}"
+      BOP_ALLOWED_ORIGIN: "${BOP_ALLOWED_ORIGIN:-}"
+      BOP_STATS_PASSWORD: "${BOP_STATS_PASSWORD:-}"
     ports:
       - "127.0.0.1:3100:8081"
     depends_on:
@@ -45,15 +55,15 @@ services:
       target: zero-cache
     command: npx zero-cache
     environment:
-      NODE_ENV: development
-      ZERO_UPSTREAM_DB: postgresql://postgres:password@postgres:5432/todo
+      NODE_ENV: production
+      ZERO_UPSTREAM_DB: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?set_POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-todo}"
       ZERO_MUTATE_URL: http://app:8081/api/zero/push
       ZERO_QUERY_URL: http://app:8081/api/zero/pull
       ZERO_NUM_SYNC_WORKERS: "4"
       ZERO_LOG_LEVEL: info
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
       OTEL_SERVICE_NAME: "zero-cache"
-      ZERO_ADMIN_PASSWORD: "${ZERO_ADMIN_PASSWORD:-}"
+      ZERO_ADMIN_PASSWORD: "${ZERO_ADMIN_PASSWORD:?set_ZERO_ADMIN_PASSWORD}"
       ZERO_LOG_SLOW_ROW_THRESHOLD: "100"
       ZERO_LOG_SLOW_HYDRATE_THRESHOLD: "500"
     ports:
@@ -71,6 +81,9 @@ services:
 
   otel-lgtm:
     image: grafana/otel-lgtm:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?set_GRAFANA_ADMIN_PASSWORD}"
     ports:
       - "127.0.0.1:3200:3000"
     volumes:

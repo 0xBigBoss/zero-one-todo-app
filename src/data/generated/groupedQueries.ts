@@ -7,5 +7,7 @@
  */
 export * as activity from '../queries/activity'
 export * as beatCell from '../queries/beatCell'
+export * as beatState from '../queries/beatState'
+export * as pixel from '../queries/pixel'
 export * as presence from '../queries/presence'
 export * as todo from '../queries/todo'

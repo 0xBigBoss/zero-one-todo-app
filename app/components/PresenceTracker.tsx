@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePathname } from 'one'
 import { zero } from '~/src/zero/client'
-import { getSession } from '~/src/lib/session'
+import { useSession } from '~/src/lib/session'
 
 const HEARTBEAT_INTERVAL = 10_000
 
 export default function PresenceTracker() {
   const pathname = usePathname()
-  const session = useMemo(() => getSession(), [])
+  const session = useSession()
   const joinedRef = useRef(false)
 
   useEffect(() => {
-    if (!session.userId) return
+    if (!session?.userId) return
 
     const props = {
-      id: session.userId,
-      displayName: session.displayName,
       currentPage: pathname,
     }
 
@@ -29,8 +27,6 @@ export default function PresenceTracker() {
     // Log page visit
     zero.mutate.activity.log({
       id: crypto.randomUUID(),
-      userId: session.userId,
-      displayName: session.displayName,
       action: `viewing ${pathname}`,
     })
 
@@ -44,10 +40,10 @@ export default function PresenceTracker() {
 
   // Best-effort cleanup on tab close
   useEffect(() => {
-    if (!session.userId) return
+    if (!session?.userId) return
 
     const handleUnload = () => {
-      zero.mutate.presence.leave({ id: session.userId })
+      zero.mutate.presence.leave()
     }
     window.addEventListener('beforeunload', handleUnload)
     return () => window.removeEventListener('beforeunload', handleUnload)
