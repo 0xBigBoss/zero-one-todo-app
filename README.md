@@ -306,6 +306,19 @@ In this toy app all three pass `{ id: 'anonymous' }`. In a real app, extract aut
 
 When `authData` changes on `ProvideZero`, on-zero recreates the mutators via `useMemo` keyed on `authData`, which causes `ZeroProvider` to create a fresh Zero instance. This means auth changes trigger a full re-sync from zero-cache. This is intentional — permissions may differ per user, so the local store needs to be rebuilt.
 
+### 14. `ONE_BUILD_WORKERS=0` required for Docker/bun builds
+
+`one build` uses Node's `worker_threads` for parallel static route building. Bun's `worker_threads` implementation is incomplete — the worker pool crashes during the build with errors like `TypeError: (intermediate value).on is not a function`.
+
+Setting `ONE_BUILD_WORKERS=0` disables the worker pool and falls back to async concurrency in the main thread. With workers disabled, bun handles the build fine — no need for a separate node runtime:
+
+```dockerfile
+ENV ONE_BUILD_WORKERS=0
+RUN bunx one build
+```
+
+This produces `dist/buildInfo.json` and the full production bundle, which `one serve` then serves.
+
 ## Debugging Tips
 
 ### Reading zero-cache logs
