@@ -2,10 +2,17 @@ import { Slot } from 'one'
 import { Platform } from 'react-native'
 import { ProvideZero } from '~/src/zero/client'
 
+const getCacheURL = () => {
+  if (typeof window !== 'undefined') {
+    return `http://${window.location.hostname}:4848`
+  }
+  return 'http://localhost:4848'
+}
+
 export default function Layout() {
   const content = (
     <ProvideZero
-      cacheURL="http://localhost:4848"
+      cacheURL={getCacheURL()}
       userID="anonymous"
       auth=""
       authData={{ id: 'anonymous' }}

@@ -1,0 +1,7 @@
+node_modules
+dist
+.one
+.expo
+.git
+zero.db*
+*.tsbuildinfo

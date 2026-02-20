@@ -3,7 +3,7 @@ import { schema } from '~/src/data/schema'
 import { models } from '~/src/data/generated/models'
 import { queries } from '~/src/data/generated/syncedQueries'
 
-const DATABASE_URL = 'postgresql://postgres:password@localhost:5432/todo'
+const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:password@localhost:5432/todo'
 
 export const zeroServer = createZeroServer({
   schema,
