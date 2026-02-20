@@ -17,5 +17,6 @@ FROM node:22-slim AS zero-cache
 WORKDIR /app
 COPY --from=deps /app .
 RUN npm rebuild @rocicorp/zero-sqlite3
+RUN mkdir -p /tmp/zero-data && chown node:node /tmp/zero-data
 USER node
 EXPOSE 4848
