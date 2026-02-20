@@ -58,15 +58,9 @@ open http://localhost:8081
 npm run db:down
 ```
 
-## Public Toy Mode Notes (Intentional)
+## Security
 
-This app is intentionally open to the public, but still follows Zero's server trust boundary:
-
-- Any browser can request a session from `/api/session`.
-- Server routes (`/api/zero/push`, `/api/zero/pull`) require a signed session token.
-- Mutations derive identity from server `authData` (`ctx.authData`), not client-provided `userId`.
-
-This keeps the toy app open while preventing trivial identity spoofing and unauthenticated write access to Zero endpoints.
+Security and Zero-auth notes are documented in `SECURITY.md`.
 
 ## Project Structure
 
@@ -301,37 +295,11 @@ await zeroServer.transaction(async (tx) => {
 
 It also accepts `validateQuery` and `validateMutation` hooks for request-level authorization, and `defaultAllowAdminRole` for admin bypass modes (`'all'` | `'queries'` | `'mutations'` | `'off'`).
 
-### 12. on-zero auth wiring: `authData` flows through three places
-
-Auth in on-zero requires consistent `authData` across three integration points:
-
-1. **`ProvideZero`** (client) — sends `auth` token and `authData` for client context
-2. **`push+api.ts`** (server) — verifies token and passes `authData` to `handleMutationRequest`
-3. **`pull+api.ts`** (server) — verifies token and passes `authData` to `handleQueryRequest`
-
-In this app, `/api/session` issues a signed anonymous session token so anyone can join, but requests are still authenticated at the server boundary. In a production app, replace session issuance with real login/session identity. The `on-zero` Config type augmentation (`src/zero/types.ts`) keeps all three locations type-safe.
-
-### 13. Zero auth rules this repo follows
-
-Based on Zero docs:
-
-- Do not trust mutator args for identity/credentials.
-- Derive identity from server auth context.
-- Return `401/403` for unauthorized mutate/query requests.
-- Treat `userID` as a client partition key, not an auth boundary.
-
-If switching to cookie-only auth (instead of `Authorization: Bearer`), configure zero-cache cookie forwarding (`ZERO_QUERY_FORWARD_COOKIES`, `ZERO_MUTATE_FORWARD_COOKIES`) and use secure/same-site cookie settings.
-
-References:
-- https://zero.rocicorp.dev/docs/auth
-- https://zero.rocicorp.dev/docs/mutators
-- https://zero.rocicorp.dev/docs/zero-cache-config
-
-### 14. on-zero's client recreates Zero on auth change
+### 12. on-zero's client recreates Zero on auth change
 
 When `authData` changes on `ProvideZero`, on-zero recreates the mutators via `useMemo` keyed on `authData`, which causes `ZeroProvider` to create a fresh Zero instance. This means auth changes trigger a full re-sync from zero-cache. This is intentional — permissions may differ per user, so the local store needs to be rebuilt.
 
-### 15. `ONE_BUILD_WORKERS=0` required for Docker/bun builds
+### 13. `ONE_BUILD_WORKERS=0` required for Docker/bun builds
 
 `one build` uses Node's `worker_threads` for parallel static route building. Bun's `worker_threads` implementation is incomplete — the worker pool crashes during the build with errors like `TypeError: (intermediate value).on is not a function`.
 
