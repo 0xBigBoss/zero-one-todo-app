@@ -15,7 +15,9 @@ services:
       retries: 10
 
   app:
-    build: .
+    build:
+      context: .
+      target: app
     command: bunx one serve --host 0.0.0.0 --port 8081
     environment:
       DATABASE_URL: postgresql://postgres:password@postgres:5432/todo
@@ -26,8 +28,10 @@ services:
         condition: service_healthy
 
   zero-cache:
-    build: .
-    command: bunx zero-cache
+    build:
+      context: .
+      target: zero-cache
+    command: npx zero-cache
     environment:
       NODE_ENV: development
       ZERO_UPSTREAM_DB: postgresql://postgres:password@postgres:5432/todo
