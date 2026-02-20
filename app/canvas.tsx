@@ -3,7 +3,7 @@ import { useQuery, zero } from '~/src/zero/client'
 import { allPixels } from '~/src/data/queries/pixel'
 import { useSession } from '~/src/lib/session'
 
-const PAINT_THROTTLE_MS = 60
+const PAINT_THROTTLE_MS = 100
 
 const GRID_SIZE = 32
 

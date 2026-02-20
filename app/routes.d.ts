@@ -15,6 +15,7 @@ declare module 'one' {
         | `/components/ConnectionStatus`
         | `/components/OnlineCount`
         | `/components/PresenceTracker`
+        | `/components/RateLimitToast`
         | `/stats`
       DynamicRoutes: never
       DynamicRouteTemplate: never

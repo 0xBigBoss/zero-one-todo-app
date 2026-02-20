@@ -6,6 +6,7 @@ import ConnectionStatus from './components/ConnectionStatus'
 import OnlineCount from './components/OnlineCount'
 import PresenceTracker from './components/PresenceTracker'
 import ActivityPanel from './components/ActivityPanel'
+import RateLimitToast from './components/RateLimitToast'
 
 const getCacheURL = () => {
   if (typeof window !== 'undefined') {
@@ -84,6 +85,7 @@ export default function Layout() {
       <PresenceTracker />
       <Slot />
       <ActivityPanel />
+      <RateLimitToast />
     </ProvideZero>
   ) : (
     <div style={styles.loading}>connecting...</div>
@@ -110,6 +112,11 @@ export default function Layout() {
             ::-webkit-scrollbar-track { background: transparent; }
             ::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 3px; }
             ::-webkit-scrollbar-thumb:hover { background: #3a3a5a; }
+
+            @keyframes fadeInToast {
+              from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+              to { opacity: 1; transform: translateX(-50%) translateY(0); }
+            }
 
             @media (max-width: 640px) {
               nav { padding: 0 8px !important; }

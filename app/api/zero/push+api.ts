@@ -2,7 +2,7 @@ import { zeroServer } from '~/src/zero/server'
 import { takeRateLimit } from '~/src/lib/rateLimit'
 import { getAuthFromRequest, isTrustedOrigin } from '~/src/lib/serverAuth'
 
-const MUTATION_LIMIT = 120
+const MUTATION_LIMIT = 600
 const MUTATION_WINDOW_MS = 60_000
 
 function getClientAddress(request: Request): string {
