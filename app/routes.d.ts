@@ -10,7 +10,10 @@ declare module 'one' {
         | `/`
         | `/_sitemap`
         | `/beats`
+        | `/components/ActivityPanel`
         | `/components/ConnectionStatus`
+        | `/components/OnlineCount`
+        | `/components/PresenceTracker`
         | `/stats`
       DynamicRoutes: never
       DynamicRouteTemplate: never

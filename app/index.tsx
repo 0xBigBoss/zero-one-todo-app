@@ -1,10 +1,21 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery, zero } from '~/src/zero/client'
 import { allTodos } from '~/src/data/queries/todo'
+import { getSession } from '~/src/lib/session'
 
 export default function TodoApp() {
   const [newTitle, setNewTitle] = useState('')
   const [todos] = useQuery(allTodos)
+  const session = useMemo(() => getSession(), [])
+
+  const logAction = (action: string) => {
+    zero.mutate.activity.log({
+      id: crypto.randomUUID(),
+      userId: session.userId,
+      displayName: session.displayName,
+      action,
+    })
+  }
 
   const handleAdd = () => {
     const title = newTitle.trim()
@@ -13,15 +24,24 @@ export default function TodoApp() {
       id: crypto.randomUUID(),
       title,
     })
+    logAction(`added "${title}"`)
     setNewTitle('')
   }
 
   const handleToggle = (id: string, completed: boolean) => {
     zero.mutate.todo.toggle({ id, completed: !completed })
+    const todo = todos.find((t) => t.id === id)
+    logAction(
+      completed
+        ? `unchecked "${todo?.title}"`
+        : `checked off "${todo?.title}"`,
+    )
   }
 
   const handleDelete = (id: string) => {
+    const todo = todos.find((t) => t.id === id)
     zero.mutate.todo.delete({ id })
+    logAction(`deleted "${todo?.title}"`)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -93,12 +113,12 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 32,
     fontWeight: 700,
     textAlign: 'center',
-    color: '#333',
+    color: '#fff',
   },
   subtitle: {
     fontSize: 14,
     textAlign: 'center',
-    color: '#999',
+    color: '#888',
     marginBottom: 24,
   },
   inputRow: {
@@ -110,18 +130,21 @@ const styles: Record<string, React.CSSProperties> = {
     flex: 1,
     padding: '10px 14px',
     fontSize: 16,
-    border: '1px solid #ddd',
+    border: '1px solid #2a2a4a',
     borderRadius: 6,
     outline: 'none',
+    backgroundColor: '#16213e',
+    color: '#fff',
   },
   addButton: {
     padding: '10px 20px',
     fontSize: 16,
-    backgroundColor: '#333',
-    color: '#fff',
+    backgroundColor: '#2ecc71',
+    color: '#000',
     border: 'none',
     borderRadius: 6,
     cursor: 'pointer',
+    fontWeight: 600,
   },
   list: {
     listStyle: 'none',
@@ -131,10 +154,10 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '12px 14px',
-    backgroundColor: '#fff',
+    backgroundColor: '#16213e',
     borderRadius: 6,
     marginBottom: 6,
-    border: '1px solid #eee',
+    border: '1px solid #2a2a4a',
   },
   label: {
     display: 'flex',
@@ -150,23 +173,23 @@ const styles: Record<string, React.CSSProperties> = {
   },
   text: {
     fontSize: 16,
-    color: '#333',
+    color: '#ddd',
   },
   completed: {
     textDecoration: 'line-through',
-    color: '#aaa',
+    color: '#555',
   },
   deleteButton: {
     background: 'none',
     border: 'none',
-    color: '#ccc',
+    color: '#555',
     fontSize: 18,
     cursor: 'pointer',
     padding: '4px 8px',
   },
   empty: {
     textAlign: 'center',
-    color: '#999',
+    color: '#666',
     marginTop: 20,
   },
 }

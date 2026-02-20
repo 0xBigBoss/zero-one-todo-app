@@ -27,3 +27,18 @@ SELECT
 FROM generate_series(0, 7) AS row_idx,
      generate_series(0, 15) AS col_idx
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS presence (
+  id TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL,
+  current_page TEXT NOT NULL DEFAULT '/',
+  last_seen BIGINT NOT NULL DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
+);
+
+CREATE TABLE IF NOT EXISTS activity (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  action TEXT NOT NULL,
+  created_at BIGINT NOT NULL DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT
+);

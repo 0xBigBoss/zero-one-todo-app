@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useQuery, zero } from '~/src/zero/client'
 import { allCells } from '~/src/data/queries/beatCell'
+import { getSession } from '~/src/lib/session'
 
 const ROWS = 8
 const COLS = 16
@@ -190,8 +191,18 @@ export default function BeatMachine() {
     }
   }, [])
 
+  const session = useMemo(() => getSession(), [])
+
   const handleToggle = (id: string, active: boolean) => {
     zero.mutate.beatCell.toggle({ id, active: !active })
+    const [row, col] = id.split('-').map(Number)
+    const verb = active ? 'muted' : 'activated'
+    zero.mutate.activity.log({
+      id: crypto.randomUUID(),
+      userId: session.userId,
+      displayName: session.displayName,
+      action: `${verb} ${ROW_LABELS[row]} step ${col + 1}`,
+    })
   }
 
   const togglePlay = () => {

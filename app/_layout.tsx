@@ -2,6 +2,9 @@ import { Slot, usePathname } from 'one'
 import { Platform } from 'react-native'
 import { ProvideZero } from '~/src/zero/client'
 import ConnectionStatus from './components/ConnectionStatus'
+import OnlineCount from './components/OnlineCount'
+import PresenceTracker from './components/PresenceTracker'
+import ActivityPanel from './components/ActivityPanel'
 
 const getCacheURL = () => {
   if (typeof window !== 'undefined') {
@@ -44,7 +47,10 @@ function Nav() {
             )
           })}
         </div>
-        <ConnectionStatus />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <OnlineCount />
+          <ConnectionStatus />
+        </div>
       </div>
     </nav>
   )
@@ -59,7 +65,9 @@ export default function Layout() {
       authData={{ id: 'anonymous' }}
     >
       <Nav />
+      <PresenceTracker />
       <Slot />
+      <ActivityPanel />
     </ProvideZero>
   )
 

@@ -5,5 +5,7 @@
  * this file re-exports all query modules - while this breaks tree-shaking,
  * queries are typically small and few in number even in larger apps.
  */
+export * as activity from '../queries/activity'
 export * as beatCell from '../queries/beatCell'
+export * as presence from '../queries/presence'
 export * as todo from '../queries/todo'
