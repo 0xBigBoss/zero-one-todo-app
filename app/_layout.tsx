@@ -105,6 +105,12 @@ export default function Layout() {
             body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; }
             a { text-decoration: none; }
 
+            /* Styled scrollbars for overflow containers */
+            ::-webkit-scrollbar { height: 6px; width: 6px; }
+            ::-webkit-scrollbar-track { background: transparent; }
+            ::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 3px; }
+            ::-webkit-scrollbar-thumb:hover { background: #3a3a5a; }
+
             @media (max-width: 640px) {
               nav { padding: 0 8px !important; }
               nav a { padding: 6px 10px !important; font-size: 13px !important; }

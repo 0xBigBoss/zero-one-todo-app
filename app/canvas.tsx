@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { useQuery, zero } from '~/src/zero/client'
 import { allPixels } from '~/src/data/queries/pixel'
 import { useSession } from '~/src/lib/session'
+
+const PAINT_THROTTLE_MS = 60
 
 const GRID_SIZE = 32
 
@@ -30,18 +32,29 @@ export default function PixelCanvas() {
   const [selectedColor, setSelectedColor] = useState(PALETTE[1])
   const [isPainting, setIsPainting] = useState(false)
   const session = useSession()
+  const lastPaintRef = useRef(0)
+  const paintCountRef = useRef(0)
 
   const grid = groupPixelsByRow(pixels)
 
-  const handlePaint = (id: string, row: number, col: number) => {
+  const handlePaint = useCallback((id: string) => {
+    const now = Date.now()
+    if (now - lastPaintRef.current < PAINT_THROTTLE_MS) return
+    lastPaintRef.current = now
+    paintCountRef.current++
     zero.mutate.pixel.paint({ id, color: selectedColor })
-    if (session?.userId) {
+  }, [selectedColor])
+
+  const handlePaintEnd = useCallback(() => {
+    setIsPainting(false)
+    if (paintCountRef.current > 0 && session?.userId) {
       zero.mutate.activity.log({
         id: crypto.randomUUID(),
-        action: `painted (${row}, ${col}) ${selectedColor}`,
+        action: `painted ${paintCountRef.current} pixel${paintCountRef.current > 1 ? 's' : ''} ${selectedColor}`,
       })
+      paintCountRef.current = 0
     }
-  }
+  }, [selectedColor, session?.userId])
 
   return (
     <div style={styles.container}>
@@ -69,9 +82,9 @@ export default function PixelCanvas() {
         <div
           style={styles.grid}
           onMouseDown={() => setIsPainting(true)}
-          onMouseUp={() => setIsPainting(false)}
-          onMouseLeave={() => setIsPainting(false)}
-          onTouchEnd={() => setIsPainting(false)}
+          onMouseUp={handlePaintEnd}
+          onMouseLeave={handlePaintEnd}
+          onTouchEnd={handlePaintEnd}
         >
           {Array.from({ length: GRID_SIZE }, (_, rowIdx) => (
             <div key={rowIdx} style={styles.row}>
@@ -83,13 +96,13 @@ export default function PixelCanvas() {
                 return (
                   <div
                     key={id}
-                    onMouseDown={() => handlePaint(id, rowIdx, colIdx)}
+                    onMouseDown={() => handlePaint(id)}
                     onMouseEnter={() => {
-                      if (isPainting) handlePaint(id, rowIdx, colIdx)
+                      if (isPainting) handlePaint(id)
                     }}
                     onTouchStart={(e) => {
                       e.preventDefault()
-                      handlePaint(id, rowIdx, colIdx)
+                      handlePaint(id)
                       setIsPainting(true)
                     }}
                     style={{

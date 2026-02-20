@@ -239,7 +239,6 @@ export default function BeatMachine() {
     })
   }
 
-  const cellSize = isMobile ? 24 : 48
   const labels = isMobile ? ROW_LABELS_SHORT : ROW_LABELS
   const labelWidth = isMobile ? 28 : 56
 
@@ -300,8 +299,9 @@ export default function BeatMachine() {
                     onClick={() => handleToggle(cellId, isActive)}
                     style={{
                       ...styles.cell,
-                      width: cellSize,
-                      height: cellSize,
+                      ...(isMobile
+                        ? { width: 24, height: 24, flexShrink: 0 }
+                        : { flex: 1, aspectRatio: '1' }),
                       backgroundColor: isActive
                         ? ROW_COLORS[rowIdx]
                         : isBeat
@@ -413,7 +413,6 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 4,
     cursor: 'pointer',
     transition: 'background-color 0.1s, box-shadow 0.1s',
-    flexShrink: 0,
     padding: 0,
   },
   hint: {
