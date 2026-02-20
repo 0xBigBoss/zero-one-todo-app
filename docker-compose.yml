@@ -16,11 +16,9 @@ services:
 
   app:
     build: .
-    command: npx one serve
+    command: npx one dev --host 0.0.0.0
     environment:
       DATABASE_URL: postgresql://postgres:password@postgres:5432/todo
-      HOST: "0.0.0.0"
-      PORT: "8081"
     ports:
       - "8081:8081"
     depends_on:
