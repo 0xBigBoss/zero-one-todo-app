@@ -54,7 +54,10 @@ services:
       context: .
       target: zero-cache
     command: npx zero-cache
+    volumes:
+      - zero-data:/tmp/zero-data
     environment:
+      ZERO_REPLICA_FILE: /tmp/zero-data/zero.db
       NODE_ENV: production
       ZERO_UPSTREAM_DB: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?set_POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-todo}"
       ZERO_MUTATE_URL: http://app:8081/api/zero/push
@@ -97,3 +100,4 @@ services:
 volumes:
   pgdata:
   grafana-data:
+  zero-data:
