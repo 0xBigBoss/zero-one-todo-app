@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { usePathname } from 'one'
 import { zero } from '~/src/zero/client'
 import { getSession } from '~/src/lib/session'
@@ -8,16 +8,23 @@ const HEARTBEAT_INTERVAL = 10_000
 export default function PresenceTracker() {
   const pathname = usePathname()
   const session = useMemo(() => getSession(), [])
+  const joinedRef = useRef(false)
 
   useEffect(() => {
     if (!session.userId) return
 
-    // Upsert presence immediately
-    zero.mutate.presence.upsert({
+    const props = {
       id: session.userId,
       displayName: session.displayName,
       currentPage: pathname,
-    })
+    }
+
+    if (!joinedRef.current) {
+      zero.mutate.presence.join(props)
+      joinedRef.current = true
+    } else {
+      zero.mutate.presence.heartbeat(props)
+    }
 
     // Log page visit
     zero.mutate.activity.log({
@@ -29,14 +36,9 @@ export default function PresenceTracker() {
 
     // Heartbeat
     const interval = setInterval(() => {
-      zero.mutate.presence.upsert({
-        id: session.userId,
-        displayName: session.displayName,
-        currentPage: pathname,
-      })
+      zero.mutate.presence.heartbeat(props)
     }, HEARTBEAT_INTERVAL)
 
-    // Cleanup on unmount / page change
     return () => clearInterval(interval)
   }, [pathname, session])
 

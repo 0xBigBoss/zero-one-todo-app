@@ -13,11 +13,23 @@ export const schema = table('presence')
 export const permissions = serverWhere('presence', () => true)
 
 export const mutate = mutations(schema, permissions, {
-  async upsert(
+  async join(
     ctx,
     props: { id: string; displayName: string; currentPage: string },
   ) {
-    await ctx.tx.mutate.presence.upsert({
+    await ctx.tx.mutate.presence.insert({
+      id: props.id,
+      displayName: props.displayName,
+      currentPage: props.currentPage,
+      lastSeen: Date.now(),
+    })
+  },
+
+  async heartbeat(
+    ctx,
+    props: { id: string; displayName: string; currentPage: string },
+  ) {
+    await ctx.tx.mutate.presence.update({
       id: props.id,
       displayName: props.displayName,
       currentPage: props.currentPage,
