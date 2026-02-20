@@ -15,4 +15,5 @@ EXPOSE 8081
 FROM node:22-slim AS zero-cache
 WORKDIR /app
 COPY --from=deps /app .
+RUN npm rebuild @rocicorp/zero-sqlite3
 EXPOSE 4848

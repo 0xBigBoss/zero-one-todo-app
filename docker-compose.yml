@@ -21,8 +21,6 @@ services:
     command: bunx one serve --host 0.0.0.0 --port 8081
     environment:
       DATABASE_URL: postgresql://postgres:password@postgres:5432/todo
-    ports:
-      - "8081:8081"
     depends_on:
       postgres:
         condition: service_healthy
@@ -39,11 +37,24 @@ services:
       ZERO_QUERY_URL: http://app:8081/api/zero/pull
       ZERO_NUM_SYNC_WORKERS: "4"
       ZERO_LOG_LEVEL: info
-    ports:
-      - "4848:4848"
     depends_on:
       postgres:
         condition: service_healthy
 
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+      - zero-cache
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

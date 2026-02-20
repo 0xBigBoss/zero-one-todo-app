@@ -4,6 +4,11 @@ import { ProvideZero } from '~/src/zero/client'
 
 const getCacheURL = () => {
   if (typeof window !== 'undefined') {
+    // Behind reverse proxy (HTTPS): zero-cache is on same origin via /sync/* route
+    if (window.location.protocol === 'https:') {
+      return window.location.origin
+    }
+    // Local dev: zero-cache on port 4848
     return `http://${window.location.hostname}:4848`
   }
   return 'http://localhost:4848'
