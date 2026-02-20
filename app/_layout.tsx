@@ -72,7 +72,7 @@ export default function Layout() {
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=5"
           />
-          <title>Zero Beats</title>
+          <title>bop</title>
           <style
             dangerouslySetInnerHTML={{
               __html: `

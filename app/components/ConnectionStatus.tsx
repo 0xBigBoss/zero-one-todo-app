@@ -43,7 +43,7 @@ export default function ConnectionStatus() {
         marginLeft: 8,
         verticalAlign: 'middle',
       }}
-      title={`Zero: ${state}`}
+      title={state}
     />
   )
 }

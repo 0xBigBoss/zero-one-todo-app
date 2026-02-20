@@ -36,7 +36,7 @@ export default function StatsPage() {
 
   return (
     <div style={styles.container}>
-      <h1 style={styles.title}>Zero Cache Stats</h1>
+      <h1 style={styles.title}>Server Stats</h1>
       <p style={styles.subtitle}>auto-refreshes every 5s</p>
 
       {error ? (

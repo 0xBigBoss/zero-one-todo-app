@@ -205,7 +205,7 @@ export default function BeatMachine() {
   return (
     <div style={styles.container}>
       <h1 style={styles.title}>Beat Machine</h1>
-      <p style={styles.subtitle}>collaborative step sequencer powered by Zero sync</p>
+      <p style={styles.subtitle}>collaborative step sequencer — tap a cell, everyone hears it</p>
 
       <div style={styles.controls}>
         <button style={styles.playButton} onClick={togglePlay}>

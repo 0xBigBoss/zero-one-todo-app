@@ -31,7 +31,7 @@ export default function TodoApp() {
   return (
     <div style={styles.container}>
       <h1 style={styles.title}>Todo App</h1>
-      <p style={styles.subtitle}>One + Zero + on-zero</p>
+      <p style={styles.subtitle}>shared todo list</p>
 
       <div style={styles.inputRow}>
         <input
