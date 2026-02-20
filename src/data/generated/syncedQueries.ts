@@ -4,10 +4,15 @@ import { defineQuery, defineQueries } from '@rocicorp/zero'
 import * as v from 'valibot'
 import * as Queries from './groupedQueries'
 
+const beatCell = {
+  allCells: defineQuery(() => Queries.beatCell.allCells()),
+}
+
 const todo = {
   allTodos: defineQuery(() => Queries.todo.allTodos()),
 }
 
 export const queries = defineQueries({
+  beatCell,
   todo,
 })

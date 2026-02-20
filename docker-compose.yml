@@ -13,6 +13,11 @@ services:
       interval: 2s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
 
   app:
     build:
@@ -21,11 +26,18 @@ services:
     command: bunx one serve --host 0.0.0.0 --port 8081
     environment:
       DATABASE_URL: postgresql://postgres:password@postgres:5432/todo
+      ZERO_CACHE_URL: http://zero-cache:4848
+      ZERO_ADMIN_PASSWORD: "${ZERO_ADMIN_PASSWORD:-}"
     ports:
       - "127.0.0.1:3100:8081"
     depends_on:
       postgres:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
 
   zero-cache:
     build:
@@ -39,11 +51,36 @@ services:
       ZERO_QUERY_URL: http://app:8081/api/zero/pull
       ZERO_NUM_SYNC_WORKERS: "4"
       ZERO_LOG_LEVEL: info
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_SERVICE_NAME: "zero-cache"
+      ZERO_ADMIN_PASSWORD: "${ZERO_ADMIN_PASSWORD:-}"
+      ZERO_LOG_SLOW_ROW_THRESHOLD: "100"
+      ZERO_LOG_SLOW_HYDRATE_THRESHOLD: "500"
     ports:
       - "127.0.0.1:3101:4848"
     depends_on:
       postgres:
         condition: service_healthy
+      otel-lgtm:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "127.0.0.1:3200:3000"
+    volumes:
+      - grafana-data:/otel-lgtm/grafana/data
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
 
 volumes:
   pgdata:
+  grafana-data:

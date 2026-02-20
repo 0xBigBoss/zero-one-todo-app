@@ -9,6 +9,9 @@ declare module 'one' {
       StaticRoutes: 
         | `/`
         | `/_sitemap`
+        | `/beats`
+        | `/components/ConnectionStatus`
+        | `/stats`
       DynamicRoutes: never
       DynamicRouteTemplate: never
       IsTyped: true

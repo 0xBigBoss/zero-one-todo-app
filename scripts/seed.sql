@@ -10,3 +10,20 @@ INSERT INTO todo (id, title, completed) VALUES
   ('seed-2', 'Walk the dog', false),
   ('seed-3', 'Read a book', true)
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS beat_cell (
+  id TEXT PRIMARY KEY,
+  row_idx INT NOT NULL,
+  col_idx INT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT false
+);
+
+INSERT INTO beat_cell (id, row_idx, col_idx, active)
+SELECT
+  row_idx || '-' || col_idx,
+  row_idx,
+  col_idx,
+  false
+FROM generate_series(0, 7) AS row_idx,
+     generate_series(0, 15) AS col_idx
+ON CONFLICT (id) DO NOTHING;
