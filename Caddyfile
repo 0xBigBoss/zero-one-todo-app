@@ -1,9 +1,0 @@
-ae.dev.send.it {
-	handle /sync/* {
-		reverse_proxy zero-cache:4848
-	}
-
-	handle {
-		reverse_proxy app:8081
-	}
-}
